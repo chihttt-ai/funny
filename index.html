@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>社群文章產生器｜協順工業</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: #F7F8FA;
+      font-family: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+
+    /* ── Header ── */
+    .header {
+      background: linear-gradient(135deg, #1B4332 0%, #2D6A4F 100%);
+      padding: 28px 24px 24px;
+      color: #fff;
+    }
+    .header-inner { max-width: 720px; margin: 0 auto; }
+    .header-eyebrow {
+      font-size: 11px;
+      letter-spacing: 2px;
+      opacity: 0.7;
+      margin-bottom: 6px;
+    }
+    .header h1 {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+    .header p {
+      margin-top: 6px;
+      font-size: 13px;
+      opacity: 0.8;
+    }
+
+    /* ── Main container ── */
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 24px 16px;
+    }
+
+    /* ── Input card ── */
+    .input-card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+      margin-bottom: 20px;
+    }
+    .input-card label {
+      font-size: 13px;
+      font-weight: 700;
+      color: #444;
+      display: block;
+      margin-bottom: 8px;
+    }
+    .input-card textarea {
+      width: 100%;
+      border: 1.5px solid #e0e0e0;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 14px;
+      line-height: 1.6;
+      resize: vertical;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      font-family: inherit;
+    }
+    .input-card textarea:focus {
+      outline: none;
+      border-color: #2D6A4F;
+      box-shadow: 0 0 0 3px rgba(45,106,79,0.12);
+    }
+    .error-msg {
+      color: #c0392b;
+      font-size: 12px;
+      margin-top: 6px;
+      display: none;
+    }
+    .error-msg.visible { display: block; }
+
+    #generateBtn {
+      margin-top: 12px;
+      width: 100%;
+      padding: 12px;
+      background: linear-gradient(135deg, #1B4332, #2D6A4F);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s;
+      letter-spacing: 1px;
+      font-family: inherit;
+    }
+    #generateBtn:disabled {
+      background: #95b8a8;
+      cursor: not-allowed;
+    }
+    #generateBtn:not(:disabled):hover { opacity: 0.88; }
+
+    /* ── History ── */
+    .history {
+      margin-bottom: 16px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .history-label { font-size: 11px; color: #999; }
+    .history-tag {
+      padding: 3px 10px;
+      font-size: 12px;
+      border-radius: 20px;
+      border: 1px solid #ddd;
+      background: #fff;
+      color: #555;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .history-tag:hover { background: #f0f0f0; }
+
+    /* ── Result cards ── */
+    .results { display: flex; flex-direction: column; gap: 16px; }
+
+    .result-card {
+      border-radius: 12px;
+      border: 1.5px solid rgba(0,0,0,0.06);
+      background: #fff;
+      overflow: hidden;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    }
+    .result-card-header {
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1.5px solid rgba(0,0,0,0.06);
+    }
+    .result-card-title { font-weight: 700; font-size: 14px; }
+    .result-card-body { padding: 16px; min-height: 120px; }
+
+    .result-card pre {
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 13px;
+      line-height: 1.7;
+      color: #333;
+      font-family: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+    }
+    .placeholder-text { color: #bbb; font-size: 13px; }
+
+    .loading-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #888;
+      font-size: 14px;
+    }
+    .spinner { animation: spin 1s linear infinite; display: inline-block; }
+
+    /* ── Copy button ── */
+    .copy-btn {
+      padding: 4px 12px;
+      font-size: 12px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      background: #f8f9fa;
+      color: #555;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+    .copy-btn.copied {
+      background: #d4edda;
+      color: #155724;
+      border-color: #c3e6cb;
+    }
+    .copy-btn:hover { opacity: 0.85; }
+
+    /* ── Done hint ── */
+    .done-hint {
+      margin-top: 16px;
+      padding: 12px 16px;
+      border-radius: 8px;
+      background: #E8F5EE;
+      border: 1px solid rgba(45,106,79,0.18);
+      font-size: 13px;
+      color: #1B4332;
+      display: none;
+    }
+    .done-hint.visible { display: block; }
+
+    .footer {
+      text-align: center;
+      font-size: 11px;
+      color: #ccc;
+      margin-top: 32px;
+    }
+
+    /* FB card */
+    .card-fb .result-card-header { background: #EBF3FD; }
+    .card-fb .result-card-title  { color: #1877F2; }
+    /* IG card */
+    .card-ig .result-card-header { background: #FDE8F0; }
+    .card-ig .result-card-title  { color: #E1306C; }
+    /* Web card */
+    .card-web .result-card-header { background: #E8F5EE; }
+    .card-web .result-card-title  { color: #2D6A4F; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="header-inner">
+      <div class="header-eyebrow">HSUN INDUSTRIAL</div>
+      <h1>社群文章產生器</h1>
+      <p>輸入主題，一鍵產出 FB・IG 大綱 ＋ 官網 SEO 文章</p>
+    </div>
+  </div>
+
+  <div class="container">
+
+    <!-- Input card -->
+    <div class="input-card">
+      <label for="topicInput">📌 文章主題</label>
+      <textarea
+        id="topicInput"
+        rows="3"
+        placeholder="例：陽極處理的優點與應用場景、電鍍鎳的表面特性、客製化表面處理服務介紹…"
+      ></textarea>
+      <p class="error-msg" id="errorMsg">⚠ 請輸入主題</p>
+      <button id="generateBtn" onclick="handleGenerate()">✦ 產生文章</button>
+    </div>
+
+    <!-- History -->
+    <div class="history" id="historyRow" style="display:none;">
+      <span class="history-label">近期主題：</span>
+      <span id="historyTags"></span>
+    </div>
+
+    <!-- Result cards -->
+    <div class="results">
+      <div class="result-card card-fb" id="card-fb">
+        <div class="result-card-header">
+          <span class="result-card-title">📘 Facebook 大綱</span>
+          <button class="copy-btn" id="copy-fb" onclick="copyContent('fb')" style="display:none;">複製</button>
+        </div>
+        <div class="result-card-body" id="body-fb">
+          <p class="placeholder-text">輸入主題後點擊「產生文章」</p>
+        </div>
+      </div>
+
+      <div class="result-card card-ig" id="card-ig">
+        <div class="result-card-header">
+          <span class="result-card-title">📸 Instagram 大綱</span>
+          <button class="copy-btn" id="copy-ig" onclick="copyContent('ig')" style="display:none;">複製</button>
+        </div>
+        <div class="result-card-body" id="body-ig">
+          <p class="placeholder-text">輸入主題後點擊「產生文章」</p>
+        </div>
+      </div>
+
+      <div class="result-card card-web" id="card-web">
+        <div class="result-card-header">
+          <span class="result-card-title">🌐 官網完整文章</span>
+          <button class="copy-btn" id="copy-web" onclick="copyContent('web')" style="display:none;">複製</button>
+        </div>
+        <div class="result-card-body" id="body-web">
+          <p class="placeholder-text">輸入主題後點擊「產生文章」</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Done hint -->
+    <div class="done-hint" id="doneHint">
+      ✅ 三份內容已產生完成。記得將 <strong>[官網連結]</strong> 替換為實際網址後再發布。
+    </div>
+
+    <p class="footer">協順工業 © 社群內容工具 · AI 產生內容僅供參考，發布前請人工審閱</p>
+  </div>
+
+  <script>
+    const CONFIGS = {
+      fb: {
+        system: `你是協順工業股份有限公司的社群小編，專門撰寫Facebook貼文大綱。
+協順工業是台灣專業表面處理製造商。
+
+請根據主題產出Facebook貼文大綱，格式如下：
+- 開頭吸睛句（1句，勾起讀者興趣）
+- 3-4個重點條列（每點15字以內）
+- 行動呼籲（1句，引導至官網）
+- 3-5個相關hashtag
+
+注意：大綱簡潔有力，適合搭配圖片使用。完整文章請見官網：[官網連結]
+請用繁體中文，台灣用語。直接輸出內容，不需要說明或前言。`
+      },
+      ig: {
+        system: `你是協順工業股份有限公司的社群小編，專門撰寫Instagram貼文大綱。
+協順工業是台灣專業表面處理製造商。
+
+請根據主題產出Instagram貼文大綱，格式如下：
+- 首行破題句（1句，視覺停留感強）
+- 2-3個核心重點（每點10字以內，簡潔）
+- emoji點綴（自然融入，每點1個）
+- 引導句（引導至官網連結）
+- 5-8個hashtag（中英文混合，含表面處理相關標籤）
+
+官網連結請標示：🔗 完整內容 → 官網最新消息連結（請替換）
+請用繁體中文，台灣用語。直接輸出內容，不需要說明或前言。`
+      },
+      web: {
+        system: `你是協順工業股份有限公司的內容編輯，負責撰寫官網最新消息的SEO文章。
+協順工業是台灣專業表面處理製造商。
+
+請根據主題產出一篇完整的SEO導向文章，格式如下：
+- SEO標題（含主關鍵字，60字以內）
+- Meta描述（含關鍵字，120字以內）
+- 文章本文（800-1200字）：
+  * 引言段落（說明主題重要性）
+  * 2-3個H2段落（每段含小標與內容）
+  * 結論與行動呼籲
+- 建議內部連結錨文字：[請替換為實際官網連結]
+
+SEO注意事項：自然融入關鍵字、段落清晰、適合搜尋引擎收錄。
+請用繁體中文，台灣用語，專業但易讀。直接輸出內容，不需要說明或前言。`
+      }
+    };
+
+    const results = { fb: null, ig: null, web: null };
+    const loading = { fb: false, ig: false, web: false };
+    const history = [];
+
+    async function callClaude(systemPrompt, topic) {
+      const response = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "claude-sonnet-4-6",
+          max_tokens: 1000,
+          system: systemPrompt,
+          messages: [{ role: "user", content: "主題：" + topic }]
+        })
+      });
+      const data = await response.json();
+      return data.content?.map(b => b.text || "").join("\n") || "產生失敗，請再試一次。";
+    }
+
+    function setBodyContent(key, html) {
+      document.getElementById("body-" + key).innerHTML = html;
+    }
+
+    function showLoading(key) {
+      setBodyContent(key, `<div class="loading-indicator"><span class="spinner">⏳</span>產生中...</div>`);
+      document.getElementById("copy-" + key).style.display = "none";
+    }
+
+    function showResult(key, text) {
+      const pre = document.createElement("pre");
+      pre.textContent = text;
+      const body = document.getElementById("body-" + key);
+      body.innerHTML = "";
+      body.appendChild(pre);
+      document.getElementById("copy-" + key).style.display = "inline-block";
+    }
+
+    function checkAllDone() {
+      if (!loading.fb && !loading.ig && !loading.web &&
+          (results.fb || results.ig || results.web)) {
+        document.getElementById("doneHint").classList.add("visible");
+      }
+    }
+
+    async function handleGenerate() {
+      const topic = document.getElementById("topicInput").value.trim();
+      const errorMsg = document.getElementById("errorMsg");
+
+      if (!topic) {
+        errorMsg.classList.add("visible");
+        return;
+      }
+      errorMsg.classList.remove("visible");
+      document.getElementById("doneHint").classList.remove("visible");
+
+      // Reset
+      results.fb = results.ig = results.web = null;
+      loading.fb = loading.ig = loading.web = true;
+
+      const btn = document.getElementById("generateBtn");
+      btn.disabled = true;
+      btn.textContent = "⏳ 產生中，請稍候…";
+
+      // History
+      history.unshift({ topic });
+      if (history.length > 5) history.pop();
+      renderHistory();
+
+      // Show loading state on all cards
+      ["fb", "ig", "web"].forEach(key => showLoading(key));
+
+      // Fire all 3 calls concurrently
+      ["fb", "ig", "web"].forEach(async key => {
+        try {
+          const text = await callClaude(CONFIGS[key].system, topic);
+          results[key] = text;
+          showResult(key, text);
+        } catch {
+          results[key] = "產生失敗，請再試一次。";
+          setBodyContent(key, `<p class="placeholder-text">❌ 產生失敗，請再試一次。</p>`);
+        } finally {
+          loading[key] = false;
+          if (!loading.fb && !loading.ig && !loading.web) {
+            btn.disabled = false;
+            btn.textContent = "✦ 產生文章";
+          }
+          checkAllDone();
+        }
+      });
+    }
+
+    function renderHistory() {
+      const row = document.getElementById("historyRow");
+      const tags = document.getElementById("historyTags");
+      if (history.length === 0) { row.style.display = "none"; return; }
+      row.style.display = "flex";
+      tags.innerHTML = history.map((h, i) => {
+        const label = h.topic.length > 12 ? h.topic.slice(0, 12) + "…" : h.topic;
+        return `<button class="history-tag" onclick="document.getElementById('topicInput').value='${h.topic.replace(/'/g,"\\'")}'">${label}</button>`;
+      }).join("");
+    }
+
+    function copyContent(key) {
+      const text = results[key];
+      if (!text) return;
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById("copy-" + key);
+        btn.textContent = "✓ 已複製";
+        btn.classList.add("copied");
+        setTimeout(() => {
+          btn.textContent = "複製";
+          btn.classList.remove("copied");
+        }, 2000);
+      });
+    }
+
+    // Allow Enter key (without Shift) to trigger generate
+    document.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("topicInput").addEventListener("keydown", e => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          handleGenerate();
+        }
+      });
+    });
+  </script>
+</body>
+</html>
